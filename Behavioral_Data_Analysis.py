@@ -1,0 +1,218 @@
+#Behavioral Data Analysis: Investigating Online Shoppers' Purchasing Intention
+'''
+Project Overview:
+This project investigates online shopping session behavior using exploratory data analysis and statical methods.
+The primary objective is to examine how browsing activity, visitor characteristics, and interactio patterns are associated with observed purchasing outcomes.
+
+Research Questions:
+1- Do browsing patterns differ between purchasing and non-purchasing sessions?
+2- Is browsing duration associated with purchasing outcomes?
+3- Do new and returning visitors exhibit different purchase rates?
+4- Are purchasing outcomes associated with weekend activity?
+5- Which behavioral variables exhibit the strongest association with purchasing outcomes?
+
+Dataset:
+"Online Shoppers Purchasing Intention Dataset"
+Source: UCI Machine Learning Repository
+
+Tools and Libraries:
+* NumPy
+* Pandas
+* Matplotlib
+* Seaborn
+* SciPy
+* Statsmodels
+
+Methodology:
+1. Data inspection and quality assessment
+2. Data cleaning and pre-processing
+3. Behavioral feature engineering
+4. Exploratory data analysis
+5. Statistical visualization
+6. Hypothesis testing
+7. Sensitivity analysis
+8. Research interpretation
+'''
+
+#Import Libraries
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy import stats
+from statsmodels.stats.multitest import multipletests
+
+#Random seed for reproducibility
+np.random.seed(97)
+
+#Load Dataset
+df = pd.read_csv('C:\\Users\\nazanin\\My Practice\\Projects\\Investigating Online Shoppers Purchasing Intention\\online_shoppers_intention.csv')
+
+#Initial Data Inspection
+print('Number of Observations: ', df.shape[0])
+print('Number of Variables: ', df.shape[1])
+df.head()
+df.info()
+df.dtypes.to_frame(name= 'Data_Type')
+df.describe()
+df.describe(include= 'object')
+
+unique_values = pd.DataFrame({'Unique_Count': df.nunique(), 'Data_Type': df.dtypes.astype(str)})
+print(unique_values.sort_values('Unique_Count', ascending= False))
+
+numeric_data = df.select_dtypes(include= np.number).to_numpy()
+print('Array Dimensions: ', numeric_data.ndim)
+print('Array Shape: ', numeric_data.shape)
+print('Array Type: ', numeric_data.dtype)
+print('Number of numerical elements: ', numeric_data.size)
+
+#Data Quality Assessment
+missing_summary = pd.DataFrame({'Missing_count': df.isnull().sum(), 'Missing_Percentage': (df.isnull().mean() * 100)})
+print(missing_summary.sort_values('Missing_Percentage', ascending= False))
+
+duplicate_count = df.duplicated().sum()
+duplicate_percentage = (duplicate_count / len(df)) * 100
+print('Duplicate Rows: ', duplicate_count)
+print(f"Duplicate Percentage: {duplicate_percentage: .2f} %")
+
+numeric_columns = df.select_dtypes(include= np.number).columns
+
+infinite_summary = pd.Series(np.isinf(df[numeric_columns]).sum(), name= 'Infinite_Count')
+print(infinite_summary)
+
+non_negative_columns = ["Administrative", "Administrative_Duration", "Informational", "Informational_Duration", "ProductRelated", "ProductRelated_Duration", "BounceRates", "ExitRates", "PageValues", "SpecialDay"]
+for column in non_negative_columns:
+    invalid_count = (df[column] < 0).sum()
+    print(f"{column}: {invalid_count} negative observations.")
+
+for column in ["BounceRates", "ExitRates"]:
+    invalid_count = (df[column] < 0) | (df[column] > 1).sum()
+    print(f"{column}: {invalid_count} out of range observations.")
+
+target_counts = df["Revenue"].value_counts()
+target_percentage = (df["Revenue"].value_counts(normalize= True) * 100)
+target_summary = pd.DataFrame({'Count': target_counts, 'Percentage': target_percentage})
+print(target_summary)
+
+#Data Cleaning
+df_clean = df.copy()
+assert df_clean.isnull().sum().sum() == 0, ('Missing values detected.')
+assert np.isfinite(df_clean.select_dtypes(include= np.number)).all().all(), 'Infinite values detected.'
+assert set(df_clean["Revenue"].unique()).issubset({True, False})
+
+print('Cleaned dataset shape: ', df_clean.shape)
+
+categorical_columns = ["Month", "OperatingSystems", "Browser", "Region", "TrafficType", "VisitorType", "Weekend"]
+
+for column in categorical_columns:
+    df_clean[column] = (df_clean[column].astype('category'))
+    print('Categorical variables converted.')
+    print(df_clean.dtypes)
+
+month_order = ["Feb", "Mar", "May", "June", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+df_clean['Month'] = pd.Categorical(df_clean['Month'], categories= month_order, ordered= True)
+
+#Feature Engineering
+#Total activity:
+df_clean['Total_Pages'] = (df_clean['Administrative'] + df_clean['Informational'] + df_clean['ProductRelated'])
+#Total interaction:
+df_clean['Total_Duration'] = (df_clean['Administrative_Duration'] + df_clean['Informational_Duration'] + df_clean['ProductRelated_Duration'])
+#Average time per visited page:
+df_clean['Average_Page_Duration'] = np.divide(df_clean['Total_Duration'], df_clean['Total_Pages'], out= np.full(len(df_clean), np.nan), where= df_clean['Total_Pages'].to_numpy() > 0)
+#Product browsing share:
+df_clean['Product_Page_Share'] = np.divide(df_clean['ProductRelated'], df_clean['Total_Pages'], out= np.full(len(df_clean), np.nan), where= df_clean['Total_Pages'].to_numpy() > 0)
+#Product duraing share:
+df_clean['Product_Duration_Share'] = np.divide(df_clean['ProductRelated_Duration'], df_clean['Total_Duration'], out= np.full(len(df_clean), np.nan), where= df_clean['Total_Duration'].to_numpy() > 0)
+#Purchase outcome as a numerical variable:
+df_clean['Purchase_Flag'] = (df_clean['Revenue'].astype(int))
+
+print(df_clean[["Total_Pages", "Total_Duration", "Average_Page_Duration", "Product_Page_Share", "Product_Duration_Share", "Purchase_Flag"]].head())
+
+#New features:
+new_features = ["Total_Pages", "Total_Duration", "Average_Page_Duration", "Product_Page_Share", "Product_Duration_Share"]
+
+print(df_clean[new_features].describe().T)
+
+#Data Statistics
+behavioral_features = ["Administrative", "Informational", "ProductRelated", "Administrative_Duration", "Informational_Duration", "ProductRelated_Duration", "Total_Pages", "Total_Duration", "Average_Page_Duration", "Product_Page_Share", "Product_Duration_Share", "BounceRates", "ExitRates", "PageValues"]
+group_summary = (df_clean.groupby('Revenue', observed= False)[behavioral_features].agg(['mean', 'median', 'std', 'min', 'max']))
+print(group_summary)
+
+#Comparing purchasing rates in different groups
+visitor_analysis = (df_clean.groupby('VisitorType', observed= False)['Purchase_Flag'].agg(Total_Sessions= 'count', Total_Purchases= 'sum', Purchase_Rate= 'mean'))
+visitor_analysis['Purchase_Rate'] *= 100
+print(visitor_analysis)
+
+#Monthly analysis
+month_order = ["Feb", "Mar", "May", "June", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+monthly_analysis = (df_clean.groupby('Month', observed= False)['Purchase_Flag'].agg(Sessions= 'count', Purchases= 'sum', Purchase_Rate= 'mean'))
+monthly_analysis['Purchase_Rate'] *= 100
+monthly_analysis = monthly_analysis.reindex(month_order)
+print(monthly_analysis)
+
+#Univariate Analysis
+distribution_features = ["Administrative", "Informational", "ProductRelated", "ProductRelated_Duration", "Total_Pages", "Total_Duration", "BounceRates", "ExitRates", "PageValues"]
+
+fig, axes = plt.subplots(3, 3, figsize= (16, 12))
+for ax, column in zip(axes.flatten(), distribution_features):
+    sns.histplot(data= df_clean, x= column, kde= True, ax= ax)
+    ax.set_title(f"Distribution of {column}")
+plt.tight_layout()
+plt.show()
+
+fig, axes = plt.subplots(2, 3, figsize= (16, 9))
+box_features = ["Administrative_Duration", "Informational_Duration", "ProductRelated_Duration", "Total_Duration", "PageValues", "Total_Pages"]
+for ax, column in zip(axes.flatten(), box_features):
+    sns.boxplot(x= df_clean[column], ax= ax)
+    ax.set_title(f"Boxplot: {column}")
+plt.tight_layout()
+plt.show()
+
+#Skewness
+skewness_results = (df_clean[distribution_features].skew().sort_values(ascending= False))
+print(skewness_results.to_frame(name= 'Skewness'))
+
+plt.figure(figsize= (10, 5))
+sns.barplot(x= skewness_results.values, y= skewness_results.index)
+
+plt.axvline(0, color= 'black', linewidth= 1)
+plt.title('Skewness of Behavioral Variables')
+plt.xlabel('Skewness')
+plt.ylabel('Variable')
+plt.tight_layout()
+plt.show()
+
+#Bivariate Analysis
+plt.figure(figsize= (10, 6))
+sns.kdeplot(data= df_clean, x= 'ProductRelated_Duration', hue= 'Revenue', fill= True, common_norm= False, alpha= 0.3)
+plt.title('Product Browsing Duration by Purchase Outcome')
+plt.xlabel('Product Browsing Duration')
+plt.ylabel('Density')
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize= (9, 6))
+sns.violinplot(data= df_clean, x= 'Revenue', y= 'Total_Pages', hue= 'Revenue', inner= 'quart', cut= 0)
+plt.title('Total Pages Visited by Purchase Outcome')
+plt.xlabel('Purchase Outcome')
+plt.ylabel('Total Pages')
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize= (10, 6))
+sns.scatterplot(data= df_clean, x= 'Total_Pages', y= 'Total_Duration', hue= 'Revenue', alpha= 0.45)
+plt.title('Relationship Between Browsing Activity and Duration')
+plt.xlabel('Total Pages')
+plt.ylabel('Total Duration')
+plt.tight_layout()
+plt.show()
+
+plot_data = df_clean[(df_clean['Total_Pages'] > 0) & (df_clean['Total_Duration'] >= 0)].copy()
+plt.figure(figsize= (10, 6))
+sns.scatterplot(data= plot_data, x= 'Total_Pages', y= 'Total_Duration', hue= 'Revenue', alpha= 0.35)
+plt.yscale('symlog')
+plt.title('Browsing Activity: Log-like Scale')
+plt.tight_layout()
+plt.show()
+
+#Categorical Analysis

@@ -216,3 +216,98 @@ plt.tight_layout()
 plt.show()
 
 #Categorical Analysis
+#1
+plt.figure(figsize= (9, 5))
+sns.countplot(data= df_clean, x= 'VisitorType', hue= 'Revenue')
+plt.title('Visitor Type by Purchase Outcome')
+plt.xlabel('Visitor Type')
+plt.ylabel('Number of Sessions')
+plt.tight_layout()
+plt.show()
+
+#2
+visitor_rates = (df_clean.groupby('VisitorType', observed= True)['Purchase_Flag'].mean().mul(100).reset_index(name= 'Purchase_Rate'))
+
+plt.figure(figsize= (9, 5))
+ax = sns.barplot(data= visitor_rates, x= 'VisitorType', y= 'Purchase_Rate')
+
+for container in ax.containers:
+    ax.bar_label(container, fmt= '%.1f%%', padding= 3)
+
+plt.title('Purchase Rate by Visitor Type')
+plt.xlabel('Visitor Type')
+plt.ylabel('Purchase Rate (%)')
+plt.tight_layout()
+plt.show()
+
+#3
+weekend_rates  = (df_clean.groupby('Weekend', observed= False)['Purchase_Flag'].mean().mul(100).reset_index())
+weekend_rates['Weekend'] = (weekend_rates['Weekend'].map({True: 'Weekend', False: 'Weekday'}))
+
+plt.figure(figsize= (9, 5))
+sns.barplot(data= weekend_rates, x= 'Weekend', y=' Purchase_Flag')
+plt.title('Purchase Rate: Weekday vs Weekend')
+plt.xlabel('Day Type')
+plt.ylabel('Purchase Rate (%)')
+plt.tight_layout()
+plt.show()
+
+#4
+monthly_plot = monthly_analysis.reset_index()
+plt.figure(figsize= (11, 5))
+sns.lineplot(data= monthly_plot, x= 'Month', y= 'Purchase_Rate', markers= 'o')
+plt.title('Monthly Purchasing Intention')
+plt.xlabel('Month')
+plt.ylabel('Purchase Rate (%)')
+plt.xticks(rotation= 45)
+plt.tight_layout()
+plt.show()
+
+#Correlation Analysis
+correlation_features = ["Administrative", "Administrative_Duration", "Informational", "Informational_Duration", "ProductRelated", "ProductRelated_Duration", "BounceRates", "ExitRates", "PageValues", "SpecialDay", "Total_Pages", "Total_Duration", "Average_Page_Duration", "Product_Page_Share", "Product_Duration_Share", "Purchase_Flag"]
+correlation_matrix = (df_clean[correlation_features].corr(method= 'pearson'))
+
+plt.figure(figsize= (15, 11))
+sns.heatmap(correlation_matrix, annot= True, cmap= 'coolwarm', center= 0, fmt= '.2f', linewidths= 0.5)
+plt.title('Pearson Correlation Matrix')
+plt.tight_layout()
+plt.show()
+
+pearson_corr = df_clean[correlation_features].corr(method= 'pearson')
+spearman_corr = df_clean[correlation_features].corr(method= 'spearman')
+
+fig, axes = plt.subplots(1, 2, figsize= (20, 8))
+sns.heatmap(pearson_corr, cmap= 'coolwarm', center= 0, ax= axes[0])
+axes[0].set_title('Pearson Correlation')
+sns.heatmap(spearman_corr, cmap= 'coolwarm', center= 0, ax= axes[1])
+axes[1].set_title('Spearman Correlation')
+plt.tight_layout()
+plt.show()
+
+#Outlier Analysis
+outlier_features = ["Administrative_Duration", "Informational_Duration", "ProductRelated_Duration", "Total_Duration", "PageValues", "Total_Pages"]
+
+outlier_results = []
+
+for column in outlier_features:
+    Q1 = df_clean[column].quantile(0.25)
+    Q3 = df_clean[column].quantile(0.75)
+    IQR = Q3 - Q1
+    lower_bound = Q1 - 1.5 * IQR
+    upper_bound = Q3 + 1.5 * IQR
+    outliers = df_clean[(df_clean[column] < lower_bound) | (df_clean[column] > upper_bound)]
+    outlier_results.append({'Variable': column, 'Q1': Q1, 'Q3': Q3, 'IQR': IQR, 'Lower_Bound': lower_bound, 'Upper_Bound': upper_bound, 'Outlier_Count': len(outliers), 'Outlier_Percentage': (len(outliers) / len(df_clean)) * 100})
+
+outlier_table = pd.DataFrame(outlier_results)
+print(outlier_table)
+
+fig, axes = plt.subplots(2, 3, figsize= (16, 9))
+
+for ax, column in zip(axes.flatten(), outlier_features):
+    sns.boxplot(x= df_clean[column], ax= ax)
+    ax.set_title(f"Outlier Analysis: {column}")
+
+plt.tight_layout()
+plt.show()
+
+#Hypothesis Testing

@@ -311,3 +311,53 @@ plt.tight_layout()
 plt.show()
 
 #Hypothesis Testing
+#difference between the time of visiting the products for buyers & non-buyers
+buyers = df_clean.loc[df_clean['Revenue'] == True, 'ProductRelated_Duration'].dropna()
+non_buyers = df_clean.loc[df_clean['Revenue'] == False, 'ProductRelated_Duration'].dropna()
+U_statistic, p_value = stats.mannwhitneyu(buyers, non_buyers, alternative= 'two-sided')
+print('Mann-Whitney U Test')
+print('U statistic: ', U_statistic)
+print('P-value: ', p_value)
+
+if p_value < 0.05:
+    print('Statistically significant difference.')
+else:
+    print('No statistically significant difference.')
+
+n1 = len(buyers)
+n2 = len(non_buyers)
+rank_biserial = (1 - (2 * U_statistic) / (n1 * n2))
+print('Rank-Biserial Correlation: ', rank_biserial)
+
+#difference between number of visited pages
+buyers_pages = df_clean.loc[df_clean['Revenue'] == True, 'Total_Pages']
+non_buyers_pages = df_clean.loc[df_clean['Revenue'] == False, 'Total_Pages']
+U_stat, p_val = stats.mannwhitneyu(buyers_pages, non_buyers_pages, alternative= 'two-sided')
+print('U statistic: ', U_stat)
+print('P-value: ', p_val)
+
+#relation between type of user with purchase
+contingency_table = pd.crosstab(df_clean['VisitorType'], df_clean['Revenue'])
+chi2, p_value, df, expected = (stats.chi2_contingency(contingency_table))
+print('Contingency Table: ', contingency_table)
+print('Chi-square statistic: ', chi2)
+print('Degrees of freedom: ', df)
+print('P-value: ', p_value)
+print('/nExpected frequencies: ')
+print(pd.DataFrame(expected, index= contingency_table.index, columns= contingency_table.columns))
+
+n = contingency_table.to_numpy().sum()
+rows, columns = contingency_table.shape
+cramers_v = np.sqrt(chi2 / (n * min(rows -1, columns -1)))
+print("Cramer's V: ", cramers_v)
+
+#relation between weekend by purchase
+weekend_table = pd.crosstab(df_clean['Weekend'], df_clean['Revenue'])
+chi2_weekend, p_weekend, df, expected = (stats.chi2_contingency(weekend_table))
+print('Weekend vs Purchase', weekend_table)
+print('Chi-square: ', chi2_weekend)
+print('P-value: ', p_weekend)
+
+#Benjamini–Hochberg method
+test_names = ["Product duration", "Total pages", "Visitor type", "Weekend"]
+p_values = [p_value if False else np.nan, np.nan, np.nan, np.nan]

@@ -361,3 +361,59 @@ print('P-value: ', p_weekend)
 #Benjamini–Hochberg method
 test_names = ["Product duration", "Total pages", "Visitor type", "Weekend"]
 p_values = [p_value if False else np.nan, np.nan, np.nan, np.nan]
+
+_, p_product_duration = stats.mannwhitneyu(buyers, non_buyers, alternative= 'two-sided')
+_, p_total_pages = stats.mannwhitneyu(buyers_pages, non_buyers_pages, alternative= 'two-sided')
+_, p_visitor_type, _, _ = stats.chi2_contingency(contingency_table)
+_, p_weekend, _, _ = stats.chi2_contingency(weekend_table)
+
+test_results = pd.DataFrame({'Hypothesis': test_names, 'P_Value': [p_product_duration, p_total_pages, p_visitor_type, p_weekend]})
+
+reject, adjusted_p, _, _ = multipletests(test_results['P_Value'], alpha= 0.05, method= 'fdr_bh')
+
+test_results['Adjusted_P_Value'] = adjusted_p
+test_results['Significant_After_Correction'] = reject
+
+print(test_results)
+
+#Research Findings
+#compare mean & median for users' behavior
+final_comparison = (df_clean.groupby('Revenue', observed= False)[["Total_Pages", "Total_Duration", "ProductRelated_Duration", "BounceRates", "ExitRates", "PageValues"]].agg(['mean', 'median']))
+print(final_comparison)
+
+#comparison of purchase rate
+comparison_data = (df_clean.groupby('VisitorType', observed= False)['Purchase_Flag'].mean().mul(100).reset_index())
+
+plt.figure(figsize= (9, 5))
+ax = sns.barplot(data= comparison_data, x= 'VisitorType', y= 'Purchase_Flag')
+
+for container in ax.containers:
+    ax.bar_label(container, fmt= "%.1f%%", padding= 3)
+
+plt.title('Purchase Conversion Rate by Visitor Type')
+plt.xlabel('Visitor Type')
+plt.ylabel('Conversion Rate (%)')
+plt.tight_layout()
+plt.show()
+
+#purchase counts vs. non-purchase counts
+purchase_counts = df_clean['Revenue'].value_counts()
+
+plt.figure(figsize= (7, 7))
+plt.pie(purchase_counts, labels= ['Non-Purchase', 'Purchase'], autopct= "%1.1f%%", startangle= 90)
+plt.title('Distribution of Purchase Outcomes')
+plt.tight_layout()
+plt.show()
+
+#total purchase rate
+total_sessions = len(df_clean)
+total_purchases = df_clean['Purchase_Flag'].sum()
+conversion_rate = (total_purchases / total_sessions) * 100
+print('Total sessions: ', total_sessions)
+print('Total purchases: ', total_purchases)
+print(f"Overall conversion rate: {conversion_rate: .2f}%")
+
+#Data Summary
+report = {'Total Sessions': len(df_clean), 'Total Purchases': int(df_clean['Purchase_Flag'].sum()), 'Conversion Rate (%)': conversion_rate, 'Unique Visitor Types': (df_clean['VisitorType'].nunique()), 'Average Total Pages': (df_clean['Total_Pages'].mean()), 'Average Total Duration': (df_clean['Total_Duration'].mean()), 'Missing Values': (df_clean.isnull().sum().sum()), 'Duplicate Rows After Cleaning': (df_clean.duplicated().sum())}
+report_df = pd.DataFrame(report.items(), columns= ['Metric', 'Value'])
+print(report_df)

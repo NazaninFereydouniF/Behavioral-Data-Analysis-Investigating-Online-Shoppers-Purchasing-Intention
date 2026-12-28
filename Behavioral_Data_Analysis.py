@@ -39,14 +39,26 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+
+from pathlib import Path
+
 from scipy import stats
 from statsmodels.stats.multitest import multipletests
+
+#Visualization Settings
+sns.set_theme(style= 'whitegrid', context= 'notebook', palette= 'deep')
+plt.rcParams['figure.figsize'] = (10, 6)
+plt.rcParams['figure.dpi'] = 110
+plt.rcParams['axes.titleweight'] = 'bold'
 
 #Random seed for reproducibility
 np.random.seed(97)
 
 #Load Dataset
-df = pd.read_csv('C:\\Users\\nazanin\\My Practice\\Projects\\Investigating Online Shoppers Purchasing Intention\\online_shoppers_intention.csv')
+DATA_PATH = Path('online_shoppers_intention.csv')
+if not DATA_PATH.exists():
+    raise FileNotFoundError(f"Dataset not found: {DATA_PATH.resolve()}")
+df = pd.read_csv(DATA_PATH)
 
 #Initial Data Inspection
 print('Number of Observations: ', df.shape[0])

@@ -350,10 +350,10 @@ print('P-value: ', p_val)
 
 #relation between type of user with purchase
 contingency_table = pd.crosstab(df_clean['VisitorType'], df_clean['Revenue'])
-chi2, p_value, df, expected = (stats.chi2_contingency(contingency_table))
+chi2, p_value, dof, expected = (stats.chi2_contingency(contingency_table))
 print('Contingency Table: ', contingency_table)
 print('Chi-square statistic: ', chi2)
-print('Degrees of freedom: ', df)
+print('Degrees of freedom: ', dof)
 print('P-value: ', p_value)
 print('/nExpected frequencies: ')
 print(pd.DataFrame(expected, index= contingency_table.index, columns= contingency_table.columns))
@@ -365,7 +365,7 @@ print("Cramer's V: ", cramers_v)
 
 #relation between weekend by purchase
 weekend_table = pd.crosstab(df_clean['Weekend'], df_clean['Revenue'])
-chi2_weekend, p_weekend, df, expected = (stats.chi2_contingency(weekend_table))
+chi2_weekend, p_weekend, dof, expected = (stats.chi2_contingency(weekend_table))
 print('Weekend vs Purchase', weekend_table)
 print('Chi-square: ', chi2_weekend)
 print('P-value: ', p_weekend)

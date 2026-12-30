@@ -429,3 +429,23 @@ print(f"Overall conversion rate: {conversion_rate: .2f}%")
 report = {'Total Sessions': len(df_clean), 'Total Purchases': int(df_clean['Purchase_Flag'].sum()), 'Conversion Rate (%)': conversion_rate, 'Unique Visitor Types': (df_clean['VisitorType'].nunique()), 'Average Total Pages': (df_clean['Total_Pages'].mean()), 'Average Total Duration': (df_clean['Total_Duration'].mean()), 'Missing Values': (df_clean.isnull().sum().sum()), 'Duplicate Rows After Cleaning': (df_clean.duplicated().sum())}
 report_df = pd.DataFrame(report.items(), columns= ['Metric', 'Value'])
 print(report_df)
+
+#Export Results
+output_dir = Path('results')
+figures_dir = output_dir / 'figures'
+tables_dir = output_dir / 'tables'
+
+figures_dir.mkdir(parents= True, exist_ok= True)
+tables_dir.mkdir(parents= True, exist_ok= True)
+
+df_clean.to_csv(output_dir / "processed_dataset.csv", index= False)
+group_summary.to_csv(tables_dir / "purchase_group_summary.csv")
+correlation_matrix.to_csv(tables_dir / "correlation_matrix.csv")
+outlier_table.to_csv(tables_dir / "outlier_analysis.csv", index= False)
+test_results.to_csv(tables_dir / "hypothesis_tests.csv", index= False)
+report_df.to_csv(tables_dir / "final_summary.csv", index= False)
+
+print('Project results exported successfully.')
+
+#save
+plt.savefig(figures_dir / "purchase_conversion.png", dpi= 300, bbox_inches= 'tight')
